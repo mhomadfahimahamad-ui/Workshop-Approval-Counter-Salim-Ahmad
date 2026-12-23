@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workshop Approval Counter – Salim Ahmad</title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#17233b;--muted:#65728a;--blue:#2457d6;--line:#e5eaf2;--green:#13845b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,Arial}
+header{background:linear-gradient(120deg,#142d63,#2862db);color:white;padding:26px max(18px,calc((100% - 1150px)/2))}
+header h1{margin:0 0 6px;font-size:25px}header p{margin:0;color:#dce6ff}
+main{max-width:1150px;margin:22px auto;padding:0 16px}.notice{background:#fff8df;border:1px solid #f2dfa0;border-radius:12px;padding:13px 15px;color:#69531b;margin-bottom:18px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:18px}.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:17px;box-shadow:0 3px 12px #1d35570a}
+.label{font-size:13px;color:var(--muted)}.num{font-size:30px;font-weight:750;margin-top:5px}.green{color:var(--green)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel h2{font-size:17px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:10px 0}
+input,select,button{font:inherit;border:1px solid #d7deea;border-radius:9px;padding:10px 11px;background:white;color:var(--ink)}
+input[type=file]{max-width:100%}button{background:var(--blue);color:white;border:0;cursor:pointer;font-weight:650}button.secondary{background:#edf2ff;color:#2149ad}button.danger{background:#fff0f0;color:#b32626}
+.small{font-size:12px;color:var(--muted);line-height:1.5}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:650}
+.scroll{overflow:auto;max-height:350px}.empty{padding:20px;text-align:center;color:var(--muted)}
+.full{margin-top:16px}.right{margin-left:auto}.tag{display:inline-block;background:#eaf0ff;color:#244eb5;border-radius:20px;padding:3px 8px;font-size:12px}
+@media(max-width:800px){.cards{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}@media(max-width:420px){.cards{grid-template-columns:1fr 1fr}.num{font-size:24px}}
+</style></head>
+<body>
+<header><h1>Workshop Approval Counter</h1><p>Salim Ahmad · Daily, employee-wise aur workshop-wise approval tracking</p></header>
+<main>
+<div class="notice"><b>Important:</b> Yeh starter version Outlook se exported CSV file import karke count karta hai. Abhi yeh mailbox ko khud se/live read nahi karta. Automatic Outlook sync ke liye Microsoft 365 admin/OAuth setup aur secure backend chahiye—password website mein kabhi na daalein.</div>
+<section class="cards">
+<div class="card"><div class="label">Total Approvals</div><div class="num" id="total">0</div></div>
+<div class="card"><div class="label">Unique Employees / Senders</div><div class="num" id="employees">0</div></div>
+<div class="card"><div class="label">Today's Approvals</div><div class="num" id="today">0</div></div>
+<div class="card"><div class="label">New India Office Mail</div><div class="num green" id="office">0</div></div>
+</section>
+<div class="grid">
+<section class="panel">
+<h2>1. Outlook CSV Import</h2>
+<div class="row"><input type="file" id="csvfile" accept=".csv,text/csv"></div>
+<div class="row"><button id="importBtn">Import CSV</button><button class="secondary" id="sampleBtn">Sample data dekhein</button></div>
+<p class="small">CSV mein kam se kam Date/Received, From/Sender, Subject aur Body/Message columns hone chahiye. Har approval email ko ek approval maana jayega. Same email ID dobara import karne par duplicate rokne ki koshish hogi.</p>
+<div class="row"><a class="small" href="#" id="template">CSV template download karein</a></div>
+</section>
+<section class="panel">
+<h2>2. Manual Approval Add</h2>
+<div class="row"><input id="sender" placeholder="Employee / sender email" style="flex:1;min-width:200px"></div>
+<div class="row"><input id="date" type="date"><input id="workshop" placeholder="Workshop name" style="flex:1;min-width:150px"></div>
+<div class="row"><input id="subject" placeholder="Email subject (optional)" style="flex:1;min-width:200px"></div>
+<div class="row"><button id="addBtn">Approval add karein</button></div>
+</section></div>
+<section class="panel full">
+<div class="row"><h2 style="margin:0">Approval Reports</h2><span class="right small" id="countLabel">0 records</span></div>
+<div class="row"><input type="date" id="fromDate" aria-label="From date"><input type="date" id="toDate" aria-label="To date"><input id="search" placeholder="Employee / workshop search"><button class="secondary" id="clearFilters">Clear filters</button></div>
+<div class="grid">
+<div><h2>Employee-wise Count</h2><div class="scroll"><table><thead><tr><th>Sender</th><th>Approvals</th></tr></thead><tbody id="employeeRows"></tbody></table></div></div>
+<div><h2>Date-wise Count</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Approvals</th></tr></thead><tbody id="dateRows"></tbody></table></div></div>
+</div>
+<div class="full"><h2>Approval Details</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Sender</th><th>Workshop</th><th>Subject</th><th>Type</th></tr></thead><tbody id="detailRows"></tbody></table></div></div>
+<div class="row"><button class="secondary" id="exportBtn">Filtered report CSV download</button><button class="danger right" id="resetBtn">Saara data delete karein</button></div>
+<p class="small">Data is browser ke local storage mein save hota hai. Isliye same browser/device par dikhega; doosre laptop par automatically share nahi hoga. Shared team dashboard ke liye database/backend add karna hoga.</p>
+</section>
+</main>
+<script>
+const KEY='salim_workshop_approvals_v1';let records=JSON.parse(localStorage.getItem(KEY)||'[]');
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(KEY,JSON.stringify(records));render()}
+function norm(s){return String(s||'').trim().toLowerCase()}
+function isOffice(sender){return /new.?india|nia|office/i.test(sender||'')}
+function dateStr(v){if(!v)return '';let d=new Date(v);if(!isNaN(d))return d.toISOString().slice(0,10);let m=String(v).match(/(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})/);if(m){let y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}return String(v).slice(0,10)}
+function filtered(){let f=$('fromDate').value,t=$('toDate').value,q=norm($('search').value);return records.filter(r=>(!f||r.date>=f)&&(!t||r.date<=t)&&(!q||[r.sender,r.workshop,r.subject].some(x=>norm(x).includes(q))))}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function rows(el,arr,cols){$(el).innerHTML=arr.length?arr.map(x=>'<tr>'+cols.map(c=>'<td>'+esc(x[c]??'')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+cols.length+'" class="empty">Abhi koi record nahi hai</td></tr>'}
+function render(){let a=filtered(),today=new Date().toISOString().slice(0,10);$('total').textContent=a.length;$('employees').textContent=new Set(a.map(x=>x.sender)).size;$('today').textContent=a.filter(x=>x.date===today).length;$('office').textContent=a.filter(x=>x.office).length;$('countLabel').textContent=a.length+' records';
+let em={},dt={};a.forEach(r=>{em[r.sender]=(em[r.sender]||0)+1;dt[r.date]=(dt[r.date]||0)+1});
+rows('employeeRows',Object.entries(em).sort((x,y)=>y[1]-x[1]).map(([sender,n])=>({sender,n})),['sender','n']);
+rows('dateRows',Object.entries(dt).sort((x,y)=>y[0].localeCompare(x[0])).map(([date,n])=>({date,n})),['date','n']);
+rows('detailRows',a.slice().sort((x,y)=>y.date.localeCompare(x.date)).map(r=>({...r,type:r.office?'New India / Office':'Employee'})),['date','sender','workshop','subject','type'])}
+function add(r){let key=r.id||[r.date,norm(r.sender),norm(r.subject),norm(r.workshop)].join('|');if(records.some(x=>x.id===key))return false;r.id=key;r.office=isOffice(r.sender);records.push(r);return true}
+$('addBtn').onclick=()=>{let sender=$('sender').value.trim(),date=$('date').value,workshop=$('workshop').value.trim();if(!sender||!date){alert('Sender aur date zaroor bharein.');return}add({sender,date,workshop,subject:$('subject').value.trim()});save();$('sender').value=$('workshop').value=$('subject').value='';};
+function parseCSV(text){let out=[],row=[],v='',q=false;for(let i=0;i<text.length;i++){let c=text[i];if(c==='"'&&q&&text[i+1]==='"'){v+='"';i++}else if(c==='"')q=!q;else if(c===','&&!q){row.push(v);v=''}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&text[i+1]==='\n')i++;row.push(v);if(row.some(x=>x.trim()))out.push(row);row=[];v=''}else v+=c}row.push(v);if(row.some(x=>x.trim()))out.push(row);return out}
+$('importBtn').onclick=async()=>{let f=$('csvfile').files[0];if(!f){alert('Pehle Outlook CSV file select karein.');return}let data=parseCSV(await f.text());if(data.length<2){alert('CSV mein data nahi mila.');return}let h=data.shift().map(x=>norm(x).replace(/[^a-z0-9]/g,''));function idx(names){return h.findIndex(x=>names.includes(x))}let di=idx(['date','received','receivedtime','sent','senton','datetime']),si=idx(['from','sender','fromaddress','senderemailaddress']),wi=idx(['workshop','recipient','to']),su=idx(['subject','subjectline']),bi=idx(['body','message','bodypreview']),ii=idx(['internetmessageid','messageid','id']);if(di<0||si<0){alert('CSV mein Date/Received aur From/Sender columns nahi mile. Template use karein.');return}let n=0,skip=0;for(let r of data){let date=dateStr(r[di]),sender=(r[si]||'').trim(),subject=su>=0?r[su]||'':'',body=bi>=0?r[bi]||'':'',workshop=wi>=0?r[wi]||'':'';if(!date||!sender){skip++;continue}let content=(subject+' '+body).toLowerCase();if(!/approv|approval|approved|workshop| अनुमति|स्वीकृत/.test(content)&&!workshop){skip++;continue}let id=ii>=0&&r[ii]?r[ii]:[date,norm(sender),norm(subject),norm(workshop)].join('|');if(add({id,date,sender,workshop,subject}))n++;else skip++}save();alert(`${n} naye records import hue. ${skip} skip/duplicate hue.`)};
+$('sampleBtn').onclick=()=>{if(records.length){alert('Aapke existing records safe hain. Sample add karne ke liye pehle export ya alag browser use karein.');return}let d=new Date().toISOString().slice(0,10);[['amit@example.com','City Motors','Workshop approval'],['rahul@example.com','Star Auto','Approval for repair'],['New India Office Mail','ABC Workshop','Workshop Approval']].forEach((x,i)=>add({date:d,sender:x[0],workshop:x[1],subject:x[2],id:'sample'+i}));save()};
+$('template').onclick=e=>{e.preventDefault();let csv='Date,From,Workshop,Subject,Body,InternetMessageId\\n2026-12-23,amit@example.com,City Motors,Workshop Approval,Approved,abc-001\\n';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='outlook_approval_template.csv';a.click()};
+['fromDate','toDate','search'].forEach(id=>$(id).addEventListener('input',render));$('clearFilters').onclick=()=>{$('fromDate').value=$('toDate').value=$('search').value='';render()};
+$('exportBtn').onclick=()=>{let a=filtered(),csv=['Date,Sender,Workshop,Subject,Type',...a.map(r=>[r.date,r.sender,r.workshop,r.subject,r.office?'New India / Office':'Employee'].map(x=>'"'+String(x||'').replace(/"/g,'""')+'"').join(','))].join('\n');let l=document.createElement('a');l.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));l.download='workshop-approval-report.csv';l.click()};
+$('resetBtn').onclick=()=>{if(confirm('Kya aap sach mein is browser ka saara approval data delete karna chahte hain?')){records=[];save()}};
+$('date').value=new Date().toISOString().slice(0,10);render();
+</script></body></html>
